@@ -24,7 +24,7 @@ runs:
         key_file="$(mktemp)"
         echo "${{ inputs.packages }}" >>"$key_file"
         echo "${{ inputs.key }}" >>"$key_file"
-        echo "APT_CACHE_KEY=$(sha256sum <"$key_file" | awk '{print $1}')" >>"$GITHUB_OUTPUT"
+        echo "APT_CACHE_KEY=aptcache-${{ runner.os }}-${{ runner.arch }}-$(sha256sum <"$key_file" | awk '{print $1}')" >>"$GITHUB_OUTPUT"
 
     - uses: actions/cache@v6
       id: apt_cache
