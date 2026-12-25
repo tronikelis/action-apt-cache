@@ -1,0 +1,70 @@
+name: 'Apt Cache'
+description: 'Caches apt pacakges'
+
+inputs:
+  cache-key:
+    description: Extra appended cache key
+    required: false
+    default: ""
+  packages:
+    description: Packages separated by spaces
+    required: true
+outputs:
+  cache-hit:
+    description: Same as actions/cache
+    value: ${{ steps.apt_cache.outputs.cache_hit }}
+
+runs:
+  using: composite
+  steps:
+    - id: apt_cache_key
+      shell: bash
+      run: |
+        set -eu
+        key_file="$(mktemp)"
+        echo "${{ inputs.packages }}" >>"$key_file"
+        echo "${{ inputs.cache-key }}" >>"$key_file"
+        echo "APT_CACHE_KEY=$(sha256sum <"$key_file" | awk '{print $1}')" >>"$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      id: apt_cache
+      with:
+        key: ${{ steps.apt_cache_key.outputs.APT_CACHE_KEY }}
+        path: |
+          /var/cache/apt.tar.gz
+          /var/cache/apt.tar.zst
+          /var/lib/apt/lists
+
+    - if: steps.apt_cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        set -eu
+        (
+          cd /var/cache/apt/archives
+          file="/var/cache/apt.tar"
+          file_gz="$file.gz"
+          file_zst="$file.zst"
+          if [[ -e "$file_zst" ]]; then
+            file="$file_zst"
+          else
+            file="$file_gz"
+          fi
+          tar -xavf "$file"
+        )
+        apt-get install -y ${{ inputs.packages }}
+
+    - if: steps.apt_cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -eu
+        apt-get update -y
+        apt-get install -d -y ${{ inputs.packages }}
+        (
+          cd /var/cache/apt/archives
+          if command -v zstd &>/dev/null; then
+            tar --zstd -cvf /var/cache/apt.tar.zst *.deb
+          else
+            tar -czvf /var/cache/apt.tar.gz *.deb
+          fi
+        )
+        apt-get install -y ${{ inputs.packages }}
