@@ -2,7 +2,7 @@ name: 'Apt Cache'
 description: 'Caches apt pacakges'
 
 inputs:
-  cache-key:
+  key:
     description: Extra appended cache key
     required: false
     default: ""
@@ -23,7 +23,7 @@ runs:
         set -eu
         key_file="$(mktemp)"
         echo "${{ inputs.packages }}" >>"$key_file"
-        echo "${{ inputs.cache-key }}" >>"$key_file"
+        echo "${{ inputs.key }}" >>"$key_file"
         echo "APT_CACHE_KEY=$(sha256sum <"$key_file" | awk '{print $1}')" >>"$GITHUB_OUTPUT"
 
     - uses: actions/cache@v6
