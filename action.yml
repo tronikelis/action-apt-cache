@@ -51,6 +51,7 @@ runs:
           fi
           tar -xavf "$file"
         )
+        apt-get update -y
         apt-get install -y ${{ inputs.packages }}
 
     - if: steps.apt_cache.outputs.cache-hit != 'true'
